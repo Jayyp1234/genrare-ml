@@ -1,0 +1,9 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.egg
+.env
+venv/
+.venv/
+app/data/rf_model.joblib
+app/data/hpo_index.json

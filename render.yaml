@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: genrare-ml
+    runtime: python
+    plan: starter           # $7/mo — no sleep, persistent disk
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    disk:
+      name: model-storage
+      mountPath: /opt/render/project/src/app/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11"
