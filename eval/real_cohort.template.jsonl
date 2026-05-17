@@ -1,0 +1,36 @@
+# GenRARE Africa — Real-cohort template
+#
+# Fill this in with anonymised closed cases from your archive.
+# Copy to `real_cohort.jsonl` and run: python eval/run_real_cohort.py
+#
+# REQUIRED FIELDS:
+#   case_id           — opaque, no patient identifiers
+#   ground_truth      — confirmed diagnosis (matches a name in disease_atlas.csv)
+#   hpo_codes         — list of HPO codes from the case (HP:0001903 etc.)
+#
+# OPTIONAL FIELDS (recommended):
+#   patient_age_years — for age-of-onset compatibility filtering
+#   patient_sex       — "M" | "F" | "OTHER" — for sex-stratified subgroup analysis
+#   gene_hint         — if a gene was suspected/tested, e.g. "HBB"
+#   gnomad_afr_freq   — if you have a variant frequency to feed the prior
+#   should_abstain    — true for OOD controls (cases system SHOULD refuse to rank)
+#   notes             — anything else useful for review (kept private)
+#
+# Lines starting with # are ignored. Blank lines OK.
+
+# ── Example 1: classic Sickle Cell crisis presentation ─────────────────────
+{"case_id": "EXAMPLE-001", "ground_truth": "Sickle Cell Disease", "hpo_codes": ["HP:0001903", "HP:0001876", "HP:0001902"], "patient_age_years": 5, "patient_sex": "M", "gene_hint": "HBB", "notes": "Template example — replace with real cases"}
+
+# ── Example 2: G6PD with drug-triggered haemolysis ─────────────────────────
+{"case_id": "EXAMPLE-002", "ground_truth": "G6PD Deficiency", "hpo_codes": ["HP:0000952", "HP:0001890"], "patient_age_years": 8, "patient_sex": "M", "gene_hint": "G6PD", "notes": "Template example — replace with real cases"}
+
+# ── Example 3: Duchenne MD (paediatric, male) ──────────────────────────────
+{"case_id": "EXAMPLE-003", "ground_truth": "Duchenne Muscular Dystrophy", "hpo_codes": ["HP:0003327", "HP:0003680", "HP:0003236"], "patient_age_years": 4, "patient_sex": "M", "gene_hint": "DMD", "notes": "Template example — replace with real cases"}
+
+# ── Example 4: OOD control — system should abstain ─────────────────────────
+# A pure community-acquired pneumonia is NOT in the rare-disease atlas.
+{"case_id": "EXAMPLE-004", "ground_truth": "Community-Acquired Pneumonia", "hpo_codes": ["HP:0030856", "HP:0001945"], "patient_age_years": 30, "patient_sex": "F", "should_abstain": true, "notes": "OOD control — assess abstention precision"}
+
+# ── Example 5: Co-infection — SCD with infectious overlay ──────────────────
+# Tests that the infectious_overlay pre-filter works in production.
+{"case_id": "EXAMPLE-005", "ground_truth": "Sickle Cell Disease", "hpo_codes": ["HP:0001903", "HP:0001876", "HP:0001945", "HP:0011109"], "patient_age_years": 7, "patient_sex": "F", "gene_hint": "HBB", "notes": "SCD with fever + rigors — co-infection scenario"}
