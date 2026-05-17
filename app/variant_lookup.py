@@ -28,7 +28,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
 from . import clinical_priors as priors
-from . import ensembl, uniprot
+from . import ensembl, uniprot, variant_aliases, variant_cache
 
 logger = logging.getLogger("genrare.variants")
 
@@ -198,18 +198,40 @@ def _query_clinvar_by_rsid(rsid: str, timeout: float = 4.0) -> Optional[dict]:
 
 # ─── Unified lookup ────────────────────────────────────────────────────────
 
-def lookup_variant(rsid: str) -> dict:
+def lookup_variant(input_token: str) -> dict:
     """
     Combine gnomAD + ClinVar + UniProt + Ensembl + curated atlas for a
-    single rsID. Always returns a populated dict — the curated atlas is
-    the floor when external services fail.
+    variant identifier. Always returns a populated dict — the curated
+    atlas is the floor when external services fail.
+
+    `input_token` can be any of:
+      - rsID            (e.g. "rs334")
+      - protein HGVS    (e.g. "p.Glu6Val", "Glu6Val", "p.E6V", "E6V")
+      - coding HGVS     (e.g. "c.20A>T")
+      - gene + HGVS     (e.g. "HBB p.Glu6Val", "HBB Glu6Val")
+      - common label    (e.g. "HbS", "G6PD A-", "F508del", "C282Y")
 
     External calls run in parallel (4 concurrent threads, ~5s timeout each)
-    so the worst-case wall time is bounded by the slowest single call,
-    not the sum of all four.
+    so worst-case wall time is bounded by the slowest single call — not
+    the sum of all four.
+
+    Demo safety: on network timeout/error, falls back transparently to a
+    persistent local cache (`variant_cache.py`) of previously seen results.
+    If the cache also misses, returns the curated atlas floor. The frontend
+    never sees an error.
     """
-    rsid = rsid.strip()
-    is_rsid = rsid.lower().startswith("rs")
+    input_token = input_token.strip()
+
+    # ── Resolve free-form input → canonical rsID ─────────────────────────
+    # This is Pelumi's fix #1: clinicians type "p.Glu6Val" all day; the
+    # downstream APIs need "rs334". Without this step, HGVS strings fall
+    # through to the curated path only — silently skipping live AFR data.
+    rsid = variant_aliases.resolve_to_rsid(input_token)
+    if not rsid:
+        # No alias hit and not a bare rsID → return atlas floor only.
+        return _atlas_only_response(input_token)
+
+    is_rsid = True   # we always have an rsID at this point
 
     # Curated atlas data — always available, no network
     curated = priors.get_variant_prior(rsid)
@@ -228,9 +250,10 @@ def lookup_variant(rsid: str) -> dict:
     consequence = (curated_dict or {}).get("consequence")
 
     # ── Parallel external fetches ────────────────────────────────────────
-    # gnomAD population freqs · ClinVar live significance · UniProt protein
-    # context (by gene) · Ensembl variation (by rsID). Each call falls back
-    # to None on failure; downstream rendering handles partial data cleanly.
+    # gnomAD · ClinVar · UniProt · Ensembl. Each call has its own short
+    # timeout and falls back to None on failure. The variant_cache layer
+    # then back-fills None with the last successful response, so any
+    # external transient failure is invisible to the frontend.
     with ThreadPoolExecutor(max_workers=4) as pool:
         gnomad_future  = pool.submit(_query_gnomad_by_rsid,  rsid) if is_rsid else None
         clinvar_future = pool.submit(_query_clinvar_by_rsid, rsid) if is_rsid else None
@@ -241,6 +264,17 @@ def lookup_variant(rsid: str) -> dict:
         clinvar  = clinvar_future.result() if clinvar_future else None
         uniprot_data = uniprot_future.result() if uniprot_future else None
         ensembl_data = ensembl_future.result() if ensembl_future else None
+
+    # ── Cache layer: persist successes; fall back to cache on failure ────
+    # Pelumi's fix #4: live API simultaneity within an 8s demo window is a
+    # high network-risk. The cache makes the demo bulletproof.
+    gnomad, clinvar, uniprot_data, ensembl_data = variant_cache.fill_misses(
+        rsid=rsid,
+        gnomad=gnomad,
+        clinvar=clinvar,
+        uniprot=uniprot_data,
+        ensembl=ensembl_data,
+    )
 
     # Best ClinVar signal: live > curated
     live_clinical_sig = (clinvar or {}).get("clinical_significance")
@@ -269,8 +303,9 @@ def lookup_variant(rsid: str) -> dict:
     elif uniprot_data:
         protein_context = {"uniprot": uniprot_data, "variant_position": None, "overlapping_features": []}
 
-    return {
+    response = {
         "rsid": rsid,
+        "input_token": input_token if input_token.lower() != rsid.lower() else rsid,
         "curated": curated_dict,
         "gnomad": gnomad,                                 # may be None
         "clinvar": clinvar,                               # may be None
@@ -281,4 +316,27 @@ def lookup_variant(rsid: str) -> dict:
             "evidence_codes": list(acmg_codes),
             "classification": acmg_classification,
         },
+    }
+
+    # Persist this composite response to the cache for future fallback use.
+    variant_cache.persist(rsid, response)
+    return response
+
+
+# ─── Helpers ────────────────────────────────────────────────────────────────
+
+def _atlas_only_response(token: str) -> dict:
+    """Build the same response shape as `lookup_variant` when alias lookup misses."""
+    return {
+        "rsid": token,
+        "input_token": token,
+        "curated": None,
+        "gnomad": None,
+        "clinvar": None,
+        "ensembl": None,
+        "protein_context": None,
+        "effective_clinical_significance": "Unknown",
+        "acmg": {"evidence_codes": [], "classification": "Unclassified"},
+        "alias_resolved": False,
+        "note": "Variant not in African-priority atlas alias dictionary. Outside atlas scope.",
     }

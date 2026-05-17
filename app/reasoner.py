@@ -31,6 +31,7 @@ from typing import Optional
 
 from . import clinical_priors as priors
 from . import graph as G
+from . import infectious_overlay
 
 logger = logging.getLogger("genrare.reasoner")
 
@@ -257,6 +258,16 @@ def reason(
     """
     g = G.get_graph()
 
+    # ── Phase 0: infectious-overlay pre-filter ──────────────────────────
+    # Pelumi's fix #2: HbSS + malaria, G6PD + typhoid, etc. cause the graph
+    # traversal to NaN because infectious phenotypes don't map to HBB/G6PD
+    # pathways. We split them off into an overlay track BEFORE traversal —
+    # the genetic reasoner only sees the genetic-relevant phenotypes; the
+    # response carries the overlay separately so the UI can show both
+    # tracks side by side.
+    overlay = infectious_overlay.partition(hpo_codes)
+    hpo_codes = overlay.genetic_hpos     # downstream uses the filtered list
+
     # ── Phase A: subsumption — expand input HPO codes via ancestor walk ──
     expanded = priors.expand_with_ancestors(hpo_codes)
     direct_set = set(hpo_codes)
@@ -438,5 +449,16 @@ def reason(
             "ancestor_hpo_matches": len(subsumed_set),
             "candidates_evaluated": len(disease_scores) + age_filtered_count,
             "age_filtered_count": age_filtered_count,
+            # Infectious overlay (Pelumi #2): surfaced so the UI can render a
+            # parallel "clinical context" panel when co-infection is present.
+            "infectious_overlay": [
+                {"hpo_id": h.hpo_id, "label": h.label, "category": h.category}
+                for h in overlay.overlay_hpos
+            ],
+            "shared_phenotypes": [
+                {"hpo_id": h.hpo_id, "label": h.label, "category": h.category}
+                for h in overlay.shared_hpos
+            ],
+            "likely_co_infection": overlay.likely_co_infection,
         },
     )
