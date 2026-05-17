@@ -1,0 +1,275 @@
+{
+  "_meta": {
+    "generated_at": "2026-05-09 10:43:10",
+    "ml_endpoint": "http://127.0.0.1:8001/reason",
+    "test_set_size": 181,
+    "wall_clock_seconds": 0.34,
+    "graph_version": "v2"
+  },
+  "passes": {
+    "full": {
+      "n_total": 180,
+      "n_topk_cases": 118,
+      "n_abstention_cases": 1,
+      "n_anti_match_cases": 1,
+      "n_uncertainty_cases": 60,
+      "top1_accuracy": 0.771,
+      "top3_accuracy": 0.941,
+      "top5_accuracy": 0.983,
+      "abstention_correct_rate": 1.0,
+      "anti_match_correct_rate": 1.0,
+      "uncertainty_correct_rate": 0.517,
+      "pass_label": "full (subsumption + priors)",
+      "calibration": {
+        "reliability_bins": [
+          {
+            "bin": [
+              0.0,
+              0.1
+            ],
+            "n": 0
+          },
+          {
+            "bin": [
+              0.1,
+              0.2
+            ],
+            "n": 0
+          },
+          {
+            "bin": [
+              0.2,
+              0.3
+            ],
+            "n": 29,
+            "mean_confidence": 0.249,
+            "accuracy": 0.517
+          },
+          {
+            "bin": [
+              0.3,
+              0.4
+            ],
+            "n": 22,
+            "mean_confidence": 0.337,
+            "accuracy": 0.727
+          },
+          {
+            "bin": [
+              0.4,
+              0.5
+            ],
+            "n": 15,
+            "mean_confidence": 0.424,
+            "accuracy": 0.733
+          },
+          {
+            "bin": [
+              0.5,
+              0.6
+            ],
+            "n": 9,
+            "mean_confidence": 0.515,
+            "accuracy": 0.889
+          },
+          {
+            "bin": [
+              0.6,
+              0.7
+            ],
+            "n": 11,
+            "mean_confidence": 0.657,
+            "accuracy": 0.818
+          },
+          {
+            "bin": [
+              0.7,
+              0.8
+            ],
+            "n": 5,
+            "mean_confidence": 0.746,
+            "accuracy": 1.0
+          },
+          {
+            "bin": [
+              0.8,
+              0.9
+            ],
+            "n": 6,
+            "mean_confidence": 0.82,
+            "accuracy": 1.0
+          },
+          {
+            "bin": [
+              0.9,
+              1.0
+            ],
+            "n": 21,
+            "mean_confidence": 1.0,
+            "accuracy": 1.0
+          }
+        ],
+        "brier_score": 0.21643588135593217,
+        "n_for_calibration": 118
+      },
+      "subgroups": {
+        "sex=M": {
+          "n": 78,
+          "top3_accuracy": 0.962
+        },
+        "age=adult_18_60": {
+          "n": 36,
+          "top3_accuracy": 0.889
+        },
+        "sex=F": {
+          "n": 40,
+          "top3_accuracy": 0.9
+        },
+        "age=infant_preschool_0_5": {
+          "n": 46,
+          "top3_accuracy": 0.978
+        },
+        "age=pediatric_5_18": {
+          "n": 18,
+          "top3_accuracy": 0.944
+        },
+        "age=older_adult_60+": {
+          "n": 18,
+          "top3_accuracy": 0.944
+        }
+      }
+    },
+    "ablation_no_priors": {
+      "n_total": 180,
+      "n_topk_cases": 118,
+      "n_abstention_cases": 1,
+      "n_anti_match_cases": 1,
+      "n_uncertainty_cases": 60,
+      "top1_accuracy": 0.712,
+      "top3_accuracy": 0.941,
+      "top5_accuracy": 0.983,
+      "abstention_correct_rate": 1.0,
+      "anti_match_correct_rate": 0.0,
+      "uncertainty_correct_rate": 0.583,
+      "pass_label": "ablation: no clinical priors",
+      "calibration": {
+        "reliability_bins": [
+          {
+            "bin": [
+              0.0,
+              0.1
+            ],
+            "n": 0
+          },
+          {
+            "bin": [
+              0.1,
+              0.2
+            ],
+            "n": 0
+          },
+          {
+            "bin": [
+              0.2,
+              0.3
+            ],
+            "n": 35,
+            "mean_confidence": 0.245,
+            "accuracy": 0.4
+          },
+          {
+            "bin": [
+              0.3,
+              0.4
+            ],
+            "n": 25,
+            "mean_confidence": 0.338,
+            "accuracy": 0.8
+          },
+          {
+            "bin": [
+              0.4,
+              0.5
+            ],
+            "n": 18,
+            "mean_confidence": 0.419,
+            "accuracy": 0.722
+          },
+          {
+            "bin": [
+              0.5,
+              0.6
+            ],
+            "n": 8,
+            "mean_confidence": 0.525,
+            "accuracy": 0.875
+          },
+          {
+            "bin": [
+              0.6,
+              0.7
+            ],
+            "n": 12,
+            "mean_confidence": 0.652,
+            "accuracy": 0.833
+          },
+          {
+            "bin": [
+              0.7,
+              0.8
+            ],
+            "n": 2,
+            "mean_confidence": 0.753,
+            "accuracy": 1.0
+          },
+          {
+            "bin": [
+              0.8,
+              0.9
+            ],
+            "n": 2,
+            "mean_confidence": 0.841,
+            "accuracy": 1.0
+          },
+          {
+            "bin": [
+              0.9,
+              1.0
+            ],
+            "n": 16,
+            "mean_confidence": 1.0,
+            "accuracy": 1.0
+          }
+        ],
+        "brier_score": 0.23394345762711863,
+        "n_for_calibration": 118
+      },
+      "subgroups": {
+        "sex=M": {
+          "n": 78,
+          "top3_accuracy": 0.936
+        },
+        "age=adult_18_60": {
+          "n": 36,
+          "top3_accuracy": 0.917
+        },
+        "sex=F": {
+          "n": 40,
+          "top3_accuracy": 0.95
+        },
+        "age=infant_preschool_0_5": {
+          "n": 46,
+          "top3_accuracy": 1.0
+        },
+        "age=pediatric_5_18": {
+          "n": 18,
+          "top3_accuracy": 0.889
+        },
+        "age=older_adult_60+": {
+          "n": 18,
+          "top3_accuracy": 0.889
+        }
+      }
+    }
+  }
+}

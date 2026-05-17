@@ -43,3 +43,60 @@ class PredictResponse(BaseModel):
     predictions: list[DiseaseScore]
     model_version: str
     gnomad_enriched: bool = False  # True if gnomad_afr_freq was present in request
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# Knowledge-graph reasoning (Option B, Phase 3)
+# ─────────────────────────────────────────────────────────────────────────
+
+
+class ReasonRequest(BaseModel):
+    hpo_codes: list[str]
+    """HPO phenotype IDs extracted from the patient's clinical notes."""
+
+    gnomad_afr_freq: Optional[float] = None
+    """gnomAD African allele frequency for the variant under consideration."""
+
+    gene_hint: Optional[str] = None
+    """Optional gene symbol (e.g. 'HBB') to bias the ranking."""
+
+    patient_age_years: Optional[float] = None
+    """Patient age — gates diseases incompatible with onset window (Reasoner v2)."""
+
+    patient_sex: Optional[str] = None
+    """Patient sex (M/F/Other) — applies inheritance × sex penalty (Reasoner v2)."""
+
+    top_k: int = 5
+
+
+class ReasoningStepOut(BaseModel):
+    kind: str            # phenotype | gene | variant | disease
+    id: str
+    label: str
+    relation: Optional[str] = None
+    note: Optional[str] = None
+
+
+class DiseaseReasoningOut(BaseModel):
+    disease: str
+    confidence: float
+    matched_phenotypes: list[str]
+    matched_via_subsumption: list[str] = []
+    path: list[ReasoningStepOut]
+    ancestry_boosted: bool
+    inheritance: str = "UNK"
+    age_compatible: bool = True
+    explanation: str
+    african_relevance: bool = True
+    prevalence: Optional[str] = None
+    citation: Optional[str] = None
+    graph_score: float = 0.0
+
+
+class ReasonResponse(BaseModel):
+    diagnoses: list[DiseaseReasoningOut]
+    abstained: bool = False
+    abstention_reason: Optional[str] = None
+    inputs: dict
+    diagnostic: dict = {}
+    graph_version: str = "v2"
