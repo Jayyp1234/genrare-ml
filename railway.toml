@@ -1,0 +1,23 @@
+# Railway service config for the GenRARE ML service.
+#
+# Detects Python automatically via Nixpacks. Pinned to 3.11 (FastAPI +
+# scikit-learn binary wheels). Health-checked at /health.
+#
+# Persistent volume is OPTIONAL — without it, the random-forest model
+# (~143 MB) rebuilds on every cold start (~30-60s). With it mounted at
+# /app/data, the model persists between deploys and cold starts.
+#
+# To enable the volume: Railway dashboard → Settings → Volumes → add a
+# new volume mounted at /app/data (Hobby plan or higher).
+
+[build]
+builder = "NIXPACKS"
+buildCommand = "pip install --upgrade pip && pip install -r requirements.txt"
+
+[deploy]
+startCommand = "uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 2"
+healthcheckPath = "/health"
+healthcheckTimeout = 100
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3
+numReplicas = 1
